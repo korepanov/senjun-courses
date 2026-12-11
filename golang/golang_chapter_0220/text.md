@@ -70,4 +70,202 @@ func main() {
 	fmt.Println(string(jsonData))
 }
 ```
+```
+{"id":1,"name":"Alice","email":"alice@example.com"}
+```
 
+Десериализация JSON в структуру: 
+
+```go {.example_for_playground}
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+)
+
+type user struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email,omitempty"`
+	Password string `json:"-"`
+}
+
+func main() {
+	data := []byte(`{"id":2,"name":"Bob","email":"bob@example.com"}`)
+
+	var u user
+	err := json.Unmarshal(data, &u)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", u)
+}
+```
+```
+{ID:2 Name:Bob Email:bob@example.com Password:}
+```
+
+Если в JSON есть поля, которых нет в структуре, `Unmarshal` проигнорирует их. Если в JSON отсутствует поле, которое есть в структуре, оно останется со значением по умолчанию.
+
+Когда структура JSON заранее неизвестна, его десериализацию выполняют в `any`, либо в `map[string]any`:
+
+```go {.example_for_playground}
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+func main() {
+	data := []byte(`{"id":2,"name":"Bob","email":"bob@example.com"}`)
+	var result map[string]any
+	err := json.Unmarshal(data, &result)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(result["id"],
+		result["name"],
+		result["email"])
+}
+```
+```
+2 Bob bob@example.com
+```
+
+
+Задание. {.task_text}
+
+```go {.task_source #golang_chapter_0220_task_0010}
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+)
+
+const jsonExample = `{
+	"order":
+    {
+    	"id": 10045,
+        "number": "ORD-2026-10045",
+        "status": "shipped",
+        "created_at": "2026-12-09T14:22:11Z",
+        "updated_at": "2026-12-10T08:05:47Z",
+        "customer": {
+          "id": 501,
+          "first_name": "Alice",
+          "last_name": "Ivanova",
+          "email": "alice.ivanova@example.com",
+          "phone": "+7-900-123-45-67",
+		  "massive": [1,2,3],
+          "is_vip": true,
+          "address": {
+            "country": "RU",
+            "city": "Moscow",
+            "street": "Tverskaya 12",
+            "apartment": "45"
+          }
+    	}
+	}
+}
+`
+
+func main() {
+	res, ok, err := findItem(jsonExample, "city")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(ok, res)
+}
+
+func findItem(jsonData string, key string) (res any, ok bool,
+	// Ваш код здесь
+}
+
+// Ваш код здесь
+```
+
+```go {.task_answer}
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+)
+
+const jsonExample = `{
+	"order":
+    {
+    	"id": 10045,
+        "number": "ORD-2026-10045",
+        "status": "shipped",
+        "created_at": "2026-12-09T14:22:11Z",
+        "updated_at": "2026-12-10T08:05:47Z",
+        "customer": {
+          "id": 501,
+          "first_name": "Alice",
+          "last_name": "Ivanova",
+          "email": "alice.ivanova@example.com",
+          "phone": "+7-900-123-45-67",
+		  "massive": [1,2,3],
+          "is_vip": true,
+          "address": {
+            "country": "RU",
+            "city": "Moscow",
+            "street": "Tverskaya 12",
+            "apartment": "45"
+          }
+    	}
+	}
+}
+`
+
+func main() {
+	res, ok, err := findItem(jsonExample, "city")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(ok, res)
+}
+
+func findItem(jsonData string, key string) (res any, ok bool,
+	err error) {
+	var root any
+	err = json.Unmarshal([]byte(jsonData), &root)
+	if err != nil {
+		return
+	}
+	res, ok = findFirst(root, key)
+	return
+}
+
+// findFirst рекурсивно ищет первое вхождение ключа key.
+// Возвращает значение и true, если ключ найден.
+func findFirst(v any, key string) (any, bool) {
+	switch node := v.(type) {
+	case map[string]any:
+		// Сначала проверяем текущий уровень — прямой ключ.
+		if val, ok := node[key]; ok {
+			return val, true
+		}
+		// Затем спускаемся вглубь.
+		for _, child := range node {
+			if val, ok := findFirst(child, key); ok {
+				return val, true // немедленный выход наверх
+			}
+		}
+	case []any:
+		for _, item := range node {
+			if val, ok := findFirst(item, key); ok {
+				return val, true
+			}
+		}
+	}
+	return nil, false
+}
+```
