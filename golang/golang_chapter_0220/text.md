@@ -51,8 +51,8 @@ import (
 type user struct {
 	ID       int    `json:"id"`
 	Name     string `json:"name"`
-	Email    string `json:"email,omitempty"` // если поле пустое, оно будет опущено
-	Password string `json:"-"`               // поле игнорируется при сериализации/десериализации
+	Email    string `json:"email,omitempty"` // Если поле пустое, оно будет опущено
+	Password string `json:"-"`               // Поле игнорируется при сериализации/десериализации
 }
 
 func main() {
@@ -138,12 +138,12 @@ func main() {
 ```
 
 
-Реализуйте тело функции `findItem`. Функция принимает на вход `jsonData` — JSON в виде строки и `key` — ключ внутри этого JSON, значение которого нужно найти. Функция должна вернуть это значение в `res`, а также `ok` и ошибку `err`. Переменная `ok = true`, когда значения найдено, и `ok=false` — в противном случае. В случае, когда в JSON более одного ключа `key` с таким именем, верните любое значение для этого ключа. Вы можете использовать вспомогательные функции, которые вызовете из `findItem`. {.task_text}
+Реализуйте тело функции `findItem`. Функция принимает на вход `jsonData` — JSON в виде строки и `key` — ключ внутри этого JSON, значение которого нужно найти. Функция должна вернуть это значение в `res`, а также `ok` и ошибку `err`. Переменная `ok = true`, когда значения найдено, иначе — `ok=false`. В случае, когда в JSON более одного ключа `key` с таким именем, верните любое значение для этого ключа. Вы можете использовать вспомогательные функции, которые вызовете из `findItem`. {.task_text}
 
 В процессе обхода JSON вам нужно будет узнать тип того значения, которое вы сейчас просматриваете. Делают это таким образом: {.task_text}
 
 ```go
-var res any = "string"
+var res any = "Moscow"
 switch res.(type) {
 case int:
 	fmt.Println("this is int")
@@ -266,7 +266,7 @@ func findItem(jsonData string, key string) (res any, ok bool,
 func findFirst(v any, key string) (any, bool) {
 	switch node := v.(type) {
 	case map[string]any:
-		// Сначала проверяем текущий уровень — прямой ключ.
+		// Сначала проверяем текущий уровень.
 		if val, ok := node[key]; ok {
 			return val, true
 		}
