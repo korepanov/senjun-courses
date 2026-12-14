@@ -31,6 +31,58 @@ Go — язык, который часто выбирают для сетевы�
 
 Представленный XML начинается с необязательного пролога: `<?xml version="1.0" encoding="UTF-8"?>`. В нем указывается версия используемого XML и кодировка документа. Язык XML содержит много разных возможностей, но информация об этом выходит за рамки курса. Мы не будем здесь подробно на этом останавливаться. 
 
+
+## Работа с XML
+
+В стандартную библиотеку Go входит пакет `encoding/xml`. В этом пакете чаще всего вам придется пользоваться двумя функциями: 
+
+* `Marshal` — сериализация Go структуры в XML,
+* `Unmarshal` — десериализация XML в Go структуру.
+
+Чтобы корректно сопоставить Go структуру и JSON, используют теги. Поля должны быть экспортируемые — их имена начинаются с заглавной буквы. Вот так выполняют сериализацию Go структуры в XML:
+
+```go {.example_for_playground}
+package main
+
+import (
+	"encoding/xml"
+	"fmt"
+	"log"
+)
+
+type Person struct {
+	// Имя корневого элемента
+	XMLName xml.Name `xml:"person"`
+	// Атрибут id
+	ID int `xml:"id,attr"`
+	// Элемент <name>
+	Name string `xml:"name"`
+	// Элемент <age> (опускается, если 0)
+	Age int `xml:"age,omitempty"`
+	// Вложенный элемент: <address><city>...</city></address>
+	Address string `xml:"address>city"`
+	// XML-комментарий
+	Comment string `xml:",comment"`
+}
+
+func main() {
+	p := Person{
+		ID:      1,
+		Name:    "John Doe",
+		Age:     30,
+		Address: "New York",
+		Comment: "Example user",
+	}
+
+	xmlData, err := xml.MarshalIndent(p, "", "  ")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println(xml.Header + string(xmlData))
+}
+```
+
 ## Что такое JSON 
 
 [JSON](https://ru.wikipedia.org/wiki/JSON) — JavaScript Object Notation — это текстовый формат обмена данными. Он основан на синтаксисе JavaScript, однако не зависит от него. JSON часто используют для передачи через API веб-сервисов, а также для хранения конфигураций. JSON — менее выразительный формат, чем XML. Это его плюс и минус одновременно. С одной стороны, XML дает больше возможностей для описания структуры данных. С другой стороны, JSON проще, а значит с ним легче работать. Рассмотрим, что JSON из себя представляет.
@@ -74,18 +126,21 @@ import (
 )
 
 type user struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	Email    string `json:"email,omitempty"` // Если поле пустое, оно будет опущено
-	Password string `json:"-"`               // Поле игнорируется при сериализации/десериализации
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+	// Если поле пустое, оно будет опущено
+	Email string `json:"email,omitempty"`
+	// Поле игнорируется при сериализации/десериализации
+	Password string `json:"-"`
 }
 
 func main() {
 	u := user{
-		ID:       1,
-		Name:     "Alice",
-		Email:    "alice@example.com",
-		Password: "secret", // Это поле не попадет в JSON
+		ID:    1,
+		Name:  "Alice",
+		Email: "alice@example.com",
+		// Это поле не попадет в JSON
+		Password: "secret",
 	}
 
 	// Marshal возвращает срез байтов
