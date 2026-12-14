@@ -15,9 +15,9 @@ Go — язык, который часто выбирают для сетевы�
 <user id="1" active="true">
 	<!-- Элемент name-->
     <name>Alice</name>
-	<!-- Родительский элемент tags — список элементов -->
+	<!-- Элемент tags — список элементов -->
     <tags>
-		<!-- Дочерний элемент tag -->
+		<!-- Элемент списка tag -->
         <tag>admin</tag>
         <tag>user</tag>
     </tags>
@@ -25,7 +25,7 @@ Go — язык, который часто выбирают для сетевы�
         <city>Moscow</city>
         <country>Russia</country>
     </address>
-    <!-- комментарий -->
+    <!-- Комментарий -->
 </user>
 ```
 
@@ -177,6 +177,9 @@ case string:
 default:
 	fmt.Println("this is another type")
 }
+```
+```
+this is string
 ```
 
 ```go {.task_source #golang_chapter_0220_task_0010}
