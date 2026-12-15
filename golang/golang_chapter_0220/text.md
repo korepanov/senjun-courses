@@ -39,7 +39,7 @@ Go — язык, который часто выбирают для сетевы�
 * `Marshal` — сериализация Go структуры в XML,
 * `Unmarshal` — десериализация XML в Go структуру.
 
-Чтобы корректно сопоставить Go структуру и JSON, используют теги. Поля должны быть экспортируемые — их имена начинаются с заглавной буквы. Вот так выполняют сериализацию Go структуры в XML:
+Чтобы корректно сопоставить Go структуру и XML, используют теги. Поля должны быть экспортируемые — их имена начинаются с заглавной буквы. Вот так выполняют сериализацию Go структуры в XML:
 
 ```go {.example_for_playground}
 package main
@@ -74,7 +74,7 @@ func main() {
 		Comment: "Example user",
 	}
 
-	xmlData, err := xml.MarshalIndent(p, "", "  ")
+	xmlData, err := xml.Marshal(p)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -82,7 +82,192 @@ func main() {
 	fmt.Println(xml.Header + string(xmlData))
 }
 ```
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<person id="1"><name>John Doe</name><age>30</age><address><city>New York</city></address><!--Example user--></person>
+```
 
+Для более аккуратного вывода вместо `xml.Marshal` используют `xml.MarshalIdent`:
+
+```go 
+/*
+	Первый аргумент — структура,
+	второй — префикс перед каждой строкой,
+	третий — отступы внутри XML.
+*/
+xmlData, err := xml.MarshalIndent(p, "", "  ")
+```
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<person id="1">
+  <name>John Doe</name>
+  <age>30</age>
+  <address>
+    <city>New York</city>
+  </address>
+  <!--Example user-->
+</person>
+```
+
+Десериализация XML в структуру: 
+
+```go
+func main() {
+	data := []byte(`
+<person id="2">
+    <name>Jane Smith</name>
+    <age>25</age>
+    <address><city>London</city></address>
+</person>`)
+
+	var p Person
+	err := xml.Unmarshal(data, &p)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%+v\n", p)
+}
+```
+```
+{XMLName:{Space: Local:person} ID:2 Name:Jane Smith Age:25 Address:London Comment:}
+```
+
+Необходимо реализовать тело функции `UnmarshalLibrary`, а также проставить теги рядом с полями структур `Library` и `Book`. Функция `UnmarshalLibrary` должна вернуть структуру `Library` с разобранным XML. Функция `UnmarshalLibrary` также возвращает ошибку с произвольным текстом в случае, когда разбор не удался. {.task_text}
+
+```go {.task_source #golang_chapter_0220_task_0010}
+package main
+
+import (
+	"encoding/xml"
+	"fmt"
+	"log"
+)
+
+type Library struct {
+	XMLName xml.Name // Ваш код здесь
+	Books   []Book
+}
+
+type Book struct {
+	ID        int // Ваш код здесь
+	Available bool
+	Title     string
+	Author    string
+	Year      int
+	Tags      []string
+}
+
+func main() {
+	data := []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<library>
+    <book id="101" available="true">
+        <title>Go Programming Language</title>
+        <author>Alan Donovan</author>
+        <year>2015</year>
+        <tags>
+            <tag>programming</tag>
+            <tag>go</tag>
+        </tags>
+    </book>
+    <book id="102" available="false">
+        <title>Clean Code</title>
+        <author>Robert Martin</author>
+        <year>2008</year>
+        <tags>
+            <tag>software</tag>
+        </tags>
+    </book>
+</library>`)
+	lib, err := UnmarshalLibrary(data)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Корневой элемент: %s\n", lib.XMLName.Local)
+	fmt.Printf("Книг в библиотеке: %d\n\n", len(lib.Books))
+
+	for _, b := range lib.Books {
+		fmt.Printf("ID=%d available=%v\n", b.ID, b.Available)
+		fmt.Printf("  Название: %s\n", b.Title)
+		fmt.Printf("  Автор:    %s (%d)\n", b.Author, b.Year)
+		fmt.Printf("  Теги:     %v\n\n", b.Tags)
+	}
+}
+
+func UnmarshalLibrary(data []byte) (Library, error) {
+	// Ваш код здесь
+}
+```
+
+Внутри `UnmarshalLibrary` вызовете `xml.Unmarshal`. Обратите внимание на то, как ставить кавычки для тегов. {.task_hint}
+
+```go {.task_answer}
+package main
+
+import (
+	"encoding/xml"
+	"fmt"
+	"log"
+)
+
+type Library struct {
+	XMLName xml.Name `xml:"library"`
+	Books   []Book   `xml:"book"`
+}
+
+type Book struct {
+	ID        int      `xml:"id,attr"`
+	Available bool     `xml:"available,attr"`
+	Title     string   `xml:"title"`
+	Author    string   `xml:"author"`
+	Year      int      `xml:"year"`
+	Tags      []string `xml:"tags>tag"`
+}
+
+func main() {
+	data := []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<library>
+    <book id="101" available="true">
+        <title>Go Programming Language</title>
+        <author>Alan Donovan</author>
+        <year>2015</year>
+        <tags>
+            <tag>programming</tag>
+            <tag>go</tag>
+        </tags>
+    </book>
+    <book id="102" available="false">
+        <title>Clean Code</title>
+        <author>Robert Martin</author>
+        <year>2008</year>
+        <tags>
+            <tag>software</tag>
+        </tags>
+    </book>
+</library>`)
+	lib, err := UnmarshalLibrary(data)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Корневой элемент: %s\n", lib.XMLName.Local)
+	fmt.Printf("Книг в библиотеке: %d\n\n", len(lib.Books))
+
+	for _, b := range lib.Books {
+		fmt.Printf("ID=%d available=%v\n", b.ID, b.Available)
+		fmt.Printf("  Название: %s\n", b.Title)
+		fmt.Printf("  Автор:    %s (%d)\n", b.Author, b.Year)
+		fmt.Printf("  Теги:     %v\n\n", b.Tags)
+	}
+}
+
+func UnmarshalLibrary(data []byte) (Library, error) {
+	var lib Library
+	if err := xml.Unmarshal(data, &lib); err != nil {
+		return Library{},
+			fmt.Errorf("ошибка разбора XML: %v", err)
+	}
+	return lib, nil
+}
+```
 ## Что такое JSON 
 
 [JSON](https://ru.wikipedia.org/wiki/JSON) — JavaScript Object Notation — это текстовый формат обмена данными. Он основан на синтаксисе JavaScript, однако не зависит от него. JSON часто используют для передачи через API веб-сервисов, а также для хранения конфигураций. JSON — менее выразительный формат, чем XML. Это его плюс и минус одновременно. С одной стороны, XML дает больше возможностей для описания структуры данных. С другой стороны, JSON проще, а значит с ним легче работать. Рассмотрим, что JSON из себя представляет.
@@ -109,12 +294,12 @@ JSON состоит из таких конструкций:
 
 ## Работа с JSON 
 
-В стандартную библиотеку Go входит пакет `encoding/json`. В этом пакете чаще всего вам придется пользоваться двумя функциями: 
+Работа с JSON во многом аналогична работе с XML. В стандартную библиотеку Go входит пакет `encoding/json`. В нем все те же две основные функции: 
 
 * `Marshal` — сериализация Go структуры в JSON,
 * `Unmarshal` — десериализация JSON в Go структуру.
 
-Чтобы корректно сопоставить Go структуру и JSON, используют теги. Поля должны быть экспортируемые — их имена начинаются с заглавной буквы. Вот так выполняют сериализацию Go структуры в JSON:
+Вот так выполняют сериализацию Go структуры в JSON:
 
 ```go {.example_for_playground}
 package main
@@ -125,7 +310,7 @@ import (
 	"log"
 )
 
-type user struct {
+type User struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
 	// Если поле пустое, оно будет опущено
@@ -135,7 +320,7 @@ type user struct {
 }
 
 func main() {
-	u := user{
+	u := User{
 		ID:    1,
 		Name:  "Alice",
 		Email: "alice@example.com",
@@ -158,22 +343,7 @@ func main() {
 
 Десериализация JSON в структуру: 
 
-```go {.example_for_playground}
-package main
-
-import (
-	"encoding/json"
-	"fmt"
-	"log"
-)
-
-type user struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	Email    string `json:"email,omitempty"`
-	Password string `json:"-"`
-}
-
+```go 
 func main() {
 	data := []byte(`{"id":2,"name":"Bob","email":"bob@example.com"}`)
 
@@ -237,7 +407,7 @@ default:
 this is string
 ```
 
-```go {.task_source #golang_chapter_0220_task_0010}
+```go {.task_source #golang_chapter_0220_task_0020}
 package main
 
 import (
@@ -369,3 +539,13 @@ func findFirst(v any, key string) (any, bool) {
 	return nil, false
 }
 ```
+
+## Резюме
+
+1. XML — язык разметки для описания структурированных данных.
+2. JSON — текстовый формат обмена данными.
+3. Для некоторых задач подходит как XML, так JSON. Например, для обмена сообщений между сервисами. Синтаксис XML богаче по сравнению с JSON. Он позволяет описать то, чего нельзя выразить на JSON. Например, комментарии и атрибуты. Однако JSON проще, поэтому JSON для таких задач используют чаще. 
+4. Для работы с XML и JSON в Go используются схожие механизмы.
+5. Две основные функции по работы с XML и JSON — это `Marshal` и `Unmarshal`.
+6. `Marshal` превращает Go структуру в XML/JSON. Этот процесс называется «сериализация».
+7. `Unmarshal` разбирает XML/JSON в Go структуру. Этот процесс называется «десериализация». 
