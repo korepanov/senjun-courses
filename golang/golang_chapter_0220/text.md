@@ -347,7 +347,7 @@ func main() {
 func main() {
 	data := []byte(`{"id":2,"name":"Bob","email":"bob@example.com"}`)
 
-	var u user
+	var u User
 	err := json.Unmarshal(data, &u)
 	if err != nil {
 		log.Fatal(err)
