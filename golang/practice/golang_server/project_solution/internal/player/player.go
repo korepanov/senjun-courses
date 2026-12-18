@@ -1,3 +1,4 @@
+// player содержит функционал игры.
 package player
 
 import (
@@ -15,16 +16,22 @@ const (
 		"lose", "draw"
 )
 
+/*
+PlayRequest — это запрос, который
+приходит к веб-серверу.
+*/
 type PlayRequest struct {
 	Move gameObject `json:"move"`
 }
 
 var moves = []gameObject{rock, paper, scissors}
 
+// ValidMove определяет, является ли ход валидным.
 func ValidMove(m gameObject) bool {
 	return slices.Contains(moves, m)
 }
 
+// RandomMove генерирует случайный ход.
 func RandomMove() gameObject {
 	return moves[rand.Intn(len(moves))]
 }

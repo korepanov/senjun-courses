@@ -1,3 +1,4 @@
+// tools содержит вспомогательные инструменты.
 package tools
 
 import (
@@ -26,7 +27,7 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-// WriteError возвращает ошибку клиенту.
+// WriteError пишет ошибку клиенту.
 func WriteError(w http.ResponseWriter, status int, msg string) {
 	WriteJSON(w, status, map[string]string{"error": msg})
 }

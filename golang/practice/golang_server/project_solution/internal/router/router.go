@@ -1,3 +1,4 @@
+// router содержит рауты веб-севера.
 package router
 
 import (
@@ -8,6 +9,7 @@ import (
 	"server.com/internal/tools"
 )
 
+// Index возвращает главную страницу.
 func Index(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write([]byte(`<!doctype html><html lang="ru"><head><meta charset="utf-8">
@@ -35,6 +37,22 @@ async function play(move) {
 </script></body></html>`))
 }
 
+/*
+Play принимает в r.Body ход клиента в виде json.
+
+Возможные варианты:
+
+	{"move":"rock"}
+	{"move":"paper"}
+	{"move":"scissors"}
+
+После этого компьютер делает ход и отправляет результат в w
+с точки зрения клиента, например:
+
+	{"player":"rock","result":"lose","server":"paper"}
+	{"player":"paper","result":"win","server":"rock"}
+	{"player":"scissors","result":"draw","server":"scissors"}
+*/
 func Play(w http.ResponseWriter, r *http.Request) {
 	var in player.PlayRequest
 	const maxBytes = 1024
