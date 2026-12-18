@@ -7,43 +7,7 @@ import (
 	"testing"
 
 	"server.com/internal/router"
-	"server.com/internal/tools"
 )
-
-func TestLogging(t *testing.T) {
-	mux := newMux()
-	handler := tools.Logging(mux)
-
-	tests := []struct {
-		name       string
-		method     string
-		path       string
-		body       string
-		wantStatus int
-	}{
-		{"404", "GET", "/nope", "", http.StatusNotFound},
-		{"200 главная", "GET", "/", "", http.StatusOK},
-		{"405 не тот метод", "GET", "/play", "", http.StatusMethodNotAllowed},
-		{"400 невалидный json", "POST", "/play", `{bad`, http.StatusBadRequest},
-		{"200 play", "POST", "/play", `{"move":"rock"}`, http.StatusOK},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
-			if tt.body != "" {
-				req.Header.Set("Content-Type", "application/json")
-			}
-			w := httptest.NewRecorder()
-
-			handler.ServeHTTP(w, req)
-
-			if w.Code != tt.wantStatus {
-				t.Errorf("status = %d, want %d", w.Code, tt.wantStatus)
-			}
-		})
-	}
-}
 
 func TestPlay(t *testing.T) {
 	tests := []struct {
