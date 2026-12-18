@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -9,18 +10,35 @@ import (
 	"server.com/internal/tools"
 )
 
+const (
+	host = "127.0.0.1"
+	port = 8080
+)
+
 func main() {
+	/*
+		Создаем мультиплексор,
+		он сопоставляет входящие запросы — метод и путь —
+		с зарегистрированными обработчиками и вызывает нужный.
+	*/
 	mux := http.NewServeMux()
+	// {$} гарантирует точное совпадение с корневым путем,
+	// вложенные пути игнорируются
 	mux.HandleFunc("GET /{$}", router.Index)
 	mux.HandleFunc("POST /play", router.Play)
 
 	srv := &http.Server{
-		Addr:         ":8080",
-		Handler:      tools.Logging(mux),
-		ReadTimeout:  10 * time.Second,
+		Addr: fmt.Sprintf("%s:%d", host, port),
+		// Функция Logging будет вызываться
+		// для каждого обработчика
+		Handler: tools.Logging(mux),
+		// Таймаут чтения запроса
+		ReadTimeout: 10 * time.Second,
+		// Таймаут записи ответа
 		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		// Таймаут ожидания следующего запроса
+		IdleTimeout: 60 * time.Second,
 	}
-	log.Println("RPS запущен на http://localhost:8080")
+	log.Printf("игра запущена на %s:%d\n", host, port)
 	log.Fatal(srv.ListenAndServe())
 }

@@ -37,7 +37,18 @@ async function play(move) {
 
 func Play(w http.ResponseWriter, r *http.Request) {
 	var in player.PlayRequest
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<10)
+	const maxBytes = 1024
+	/*
+		Ограничиваем входной запрос 1024 байтами.
+		Так делают для безопасности, чтобы
+		клиент не передал слишком большие данные.
+	*/
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+	/*
+		Разбираем json как поток, без необходимости иметь
+		его целиком в памяти. В данном случае это эффективнее,
+		чем использовать Unmarshal.
+	*/
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		tools.WriteError(w, http.StatusBadRequest,
 			"invalid json")
@@ -53,8 +64,8 @@ func Play(w http.ResponseWriter, r *http.Request) {
 	result := player.Judge(in.Move, serverMove)
 
 	tools.WriteJSON(w, http.StatusOK, map[string]string{
-		"player": in.Move,
-		"server": serverMove,
-		"result": result, // "win", "lose", "draw"
+		"player": string(in.Move),
+		"server": string(serverMove),
+		"result": string(result),
 	})
 }

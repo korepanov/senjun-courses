@@ -1,39 +1,48 @@
 package player
 
 import (
-	"crypto/rand"
-	"math/big"
+	"math/rand"
 	"slices"
 )
 
+type gameObject string
+type gameResult string
+
+const (
+	rock, paper, scissors gameObject = "rock",
+		"paper", "scissors"
+	win, lose, draw gameResult = "win",
+		"lose", "draw"
+)
+
 type PlayRequest struct {
-	Move string `json:"move"`
+	Move gameObject `json:"move"`
 }
 
-var moves = []string{"rock", "paper", "scissors"}
+var moves = []gameObject{rock, paper, scissors}
 
-func ValidMove(m string) bool {
+func ValidMove(m gameObject) bool {
 	return slices.Contains(moves, m)
 }
 
-func RandomMove() string {
-	n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(moves))))
-	return moves[n.Int64()]
+func RandomMove() gameObject {
+	return moves[rand.Intn(len(moves))]
 }
 
 // Judge возвращает "win", "lose" или "draw" с точки зрения игрока.
-func Judge(player, server string) string {
+func Judge(player, server gameObject) gameResult {
 	if player == server {
-		return "draw"
+		return draw
 	}
-	// Пары, где игрок побеждает: rock>scissors, scissors>paper, paper>rock
-	wins := map[string]string{
-		"rock":     "scissors",
-		"scissors": "paper",
-		"paper":    "rock",
+	// Пары, где игрок побеждает:
+	// rock>scissors, scissors>paper, paper>rock
+	wins := map[gameObject]gameObject{
+		rock:     scissors,
+		scissors: paper,
+		paper:    rock,
 	}
 	if wins[player] == server {
-		return "win"
+		return win
 	}
-	return "lose"
+	return lose
 }
