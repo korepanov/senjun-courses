@@ -1,4 +1,4 @@
-package player
+package game
 
 import (
 	"fmt"
@@ -7,8 +7,8 @@ import (
 
 func TestJudge(t *testing.T) {
 	tests := []struct {
-		player, server gameObject
-		want           gameResult
+		player, server Object
+		want           Result
 	}{
 		{rock, rock, draw},
 		{rock, paper, lose},
@@ -32,12 +32,12 @@ func TestJudge(t *testing.T) {
 }
 
 func TestValidMove(t *testing.T) {
-	for _, m := range []gameObject{rock, paper, scissors} {
+	for _, m := range []Object{rock, paper, scissors} {
 		if !ValidMove(m) {
 			t.Errorf("validMove(%q) = false, want true", m)
 		}
 	}
-	for _, m := range []gameObject{"", "apple", "ROCK", "rock "} {
+	for _, m := range []Object{"", "apple", "ROCK", "rock "} {
 		if ValidMove(m) {
 			t.Errorf("validMove(%q) = true, want false", m)
 		}

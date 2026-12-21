@@ -20,6 +20,5 @@ func newMux() *http.ServeMux {
 
 func main() {
 	mux := newMux()
-	// Здесь нужно запустить веб-сервер.
 	// Ваш код здесь
 }

@@ -4,7 +4,7 @@ package router
 import (
 	"net/http"
 
-	"server.com/internal/player"
+	"server.com/internal/game"
 )
 
 // Index возвращает главную страницу.
@@ -52,7 +52,27 @@ Play принимает в r.Body ход клиента в виде json.
 	{"player":"scissors","result":"draw","server":"scissors"}
 */
 func Play(w http.ResponseWriter, r *http.Request) {
-	// В in нужно десериализовать json.
-	var in player.PlayRequest
+	var in game.PlayRequest
+	// Ваш код здесь
+}
+
+/*
+MovesHandler по адресу /api/moves
+пишет список допустимых ходов:
+
+	{"moves":["rock","paper","scissors"]}
+*/
+func MovesHandler(w http.ResponseWriter, r *http.Request) {
+	// Ваш код здесь
+}
+
+/*
+StatsHandler пишет результат
+для пары ходов player vs server,
+например, по адресу /api/stats/rock/paper:
+
+	{"player":"rock","result":"lose","server":"paper"}
+*/
+func StatsHandler(w http.ResponseWriter, r *http.Request) {
 	// Ваш код здесь
 }
