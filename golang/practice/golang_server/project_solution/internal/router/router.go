@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"server.com/internal/player"
+	"server.com/internal/game"
 	"server.com/internal/tools"
 )
 
@@ -54,7 +54,7 @@ Play принимает в r.Body ход клиента в виде json.
 	{"player":"scissors","result":"draw","server":"scissors"}
 */
 func Play(w http.ResponseWriter, r *http.Request) {
-	var in player.PlayRequest
+	var in game.PlayRequest
 	const maxBytes = 1024
 	/*
 		Ограничиваем входной запрос 1024 байтами.
@@ -72,18 +72,48 @@ func Play(w http.ResponseWriter, r *http.Request) {
 			"invalid json")
 		return
 	}
-	if !player.ValidMove(in.Move) {
+	if !game.ValidMove(in.Move) {
 		tools.WriteError(w, http.StatusBadRequest,
 			"move must be rock, paper or scissors")
 		return
 	}
 
-	serverMove := player.RandomMove()
-	result := player.Judge(in.Move, serverMove)
+	serverMove := game.RandomMove()
+	result := game.Judge(in.Move, serverMove)
 
 	tools.WriteJSON(w, http.StatusOK, map[string]string{
 		"player": string(in.Move),
 		"server": string(serverMove),
 		"result": string(result),
+	})
+}
+
+// MovesHandler возвращает список допустимых ходов.
+func MovesHandler(w http.ResponseWriter, r *http.Request) {
+	tools.WriteJSON(w, http.StatusOK, map[string]any{
+		"moves": game.Moves,
+	})
+}
+
+// StatsHandler возвращает результат для пары ходов player vs server.
+func StatsHandler(w http.ResponseWriter, r *http.Request) {
+	player := game.Object(r.PathValue("player"))
+	server := game.Object(r.PathValue("server"))
+
+	if !game.ValidMove(player) {
+		tools.WriteError(w, http.StatusBadRequest,
+			"player move must be rock, paper or scissors")
+		return
+	}
+	if !game.ValidMove(server) {
+		tools.WriteError(w, http.StatusBadRequest,
+			"server move must be rock, paper or scissors")
+		return
+	}
+
+	tools.WriteJSON(w, http.StatusOK, map[string]string{
+		"player": string(player),
+		"server": string(server),
+		"result": string(game.Judge(player, server)),
 	})
 }

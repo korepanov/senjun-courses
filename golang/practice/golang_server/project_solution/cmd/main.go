@@ -26,6 +26,9 @@ func newMux() *http.ServeMux {
 	// вложенные пути игнорируются
 	mux.HandleFunc("GET /{$}", router.Index)
 	mux.HandleFunc("POST /play", router.Play)
+	mux.HandleFunc("GET /api/moves", router.MovesHandler)
+	mux.HandleFunc("GET /api/stats/{player}/{server}",
+		router.StatsHandler)
 	return mux
 }
 
@@ -43,6 +46,6 @@ func main() {
 		// Таймаут ожидания следующего запроса
 		IdleTimeout: 60 * time.Second,
 	}
-	log.Printf("игра запущена на %s:%d\n", host, port)
+	log.Printf("start %s:%d\n", host, port)
 	log.Fatal(srv.ListenAndServe())
 }
