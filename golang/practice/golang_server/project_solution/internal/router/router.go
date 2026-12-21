@@ -55,7 +55,7 @@ Play принимает в r.Body ход клиента в виде json.
 */
 func Play(w http.ResponseWriter, r *http.Request) {
 	var in game.PlayRequest
-	const maxBytes = 1024
+	const maxBytes = 1 << 10
 	/*
 		Ограничиваем входной запрос 1024 байтами.
 		Так делают для безопасности, чтобы
