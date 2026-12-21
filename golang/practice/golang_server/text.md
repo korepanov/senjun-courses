@@ -60,69 +60,98 @@ func main() {
 После старта программы нужно перейти в браузере по адресу `127.0.0.1`, и вы увидите надпись «Привет, senjun!»
 
 
-
-
-
 ```go
 package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"time"
 )
 
-type Response struct {
+const (
+	host = "127.0.0.1"
+	port = 8080
+)
+
+// Ответ на запрос
+type response struct {
 	Message string `json:"message"`
 	Path    string `json:"path"`
 	Time    string `json:"time"`
 }
 
+// Входные данные для POST /users
 type createUserRequest struct {
 	Name  string `json:"name"`
 	Email string `json:"email"`
 }
 
-func main() {
-	mux := http.NewServeMux()
+// Ответ на успешное создание пользователя
+type userResponse struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
 
+/*
+newMux создает мультиплексор,
+он сопоставляет входящие запросы — метод и путь —
+с зарегистрированными обработчиками и вызывает нужный.
+*/
+func newMux() *http.ServeMux {
+	mux := http.NewServeMux()
 	// Маршруты декларативны: метод + паттерн + параметры в фигурных скобках.
+
+	// {$} гарантирует точное совпадение с корневым путем,
+	// вложенные пути игнорируются
 	mux.HandleFunc("GET /{$}", homeHandler) // {$} — только корень "/"
 	mux.HandleFunc("GET /api/hello", helloAPI)
-	mux.HandleFunc("GET /users/{id}", userHandler) // id = r.PathValue("id")
+	mux.HandleFunc("GET /users/{id}", userHandler)
 	mux.HandleFunc("GET /users/{id}/posts/{postID}", userPostHandler)
+	// POST /users — создание пользователя
 	mux.HandleFunc("POST /users", createUserHandler)
+	return mux
+}
 
-	// Статика: префикс снимается один раз, дальше FileServer сам разбирается.
-	fs := http.FileServer(http.Dir("./static"))
-	mux.Handle("GET /static/", http.StripPrefix("/static/", fs))
-
+func main() {
+	mux := newMux()
 	srv := &http.Server{
-		Addr:         ":8080",
-		Handler:      loggingMiddleware(mux),
-		ReadTimeout:  10 * time.Second,
+		Addr: fmt.Sprintf("%s:%d", host, port),
+		// Функция Logging будет вызываться
+		// для каждого обработчика
+		Handler: Logging(mux),
+		// Таймаут чтения запроса
+		ReadTimeout: 10 * time.Second,
+		// Таймаут записи ответа
 		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		// Таймаут ожидания следующего запроса
+		IdleTimeout: 60 * time.Second,
 	}
 
-	log.Println("Сервер запущен на http://localhost:8080")
+	log.Printf("start %s:%d", host, port)
+	// Запускам сервер
 	log.Fatal(srv.ListenAndServe())
 }
 
+// homeHandler — GET обработчик главной страницы
 func homeHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write([]byte("<h1>Главная страница</h1>"))
 }
 
+// helloApi — GET обработчик hello-world сообщения
 func helloAPI(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, Response{
+	writeJSON(w, http.StatusOK, response{
 		Message: "Hello, world!",
 		Path:    r.URL.Path,
 		Time:    time.Now().Format(time.RFC3339),
 	})
 }
 
+// userHandler — GET обработчик, выдает id пользователя.
 func userHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id") // "123" из /users/123
 	if id == "" {
@@ -132,6 +161,11 @@ func userHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"user": id})
 }
 
+/*
+userPostHandler — GET обработчик.
+Выдает id пользователя user, отправившего сообщение, и
+id пользователя post, получившего сообщение.
+*/
 func userPostHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	postID := r.PathValue("postID")
@@ -141,39 +175,81 @@ func userPostHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+/*
+createUserHandler — POST обработчик /users.
+Создает нового пользователя.
+*/
 func createUserHandler(w http.ResponseWriter, r *http.Request) {
+	/*
+		Ограничиваем размер тела запроса — защита атак — 1 Кб.
+		1<<10 — побитовый сдвиг 1 на 10 позиций влево.
+
+		1 << 10 — 1024 байт = 1 Кб,
+		1 << 20 — 1 Мб,
+		1 << 30 — 1 Гб
+		...
+	*/
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<10)
 	var req createUserRequest
+	/*
+		Разбираем json как поток, без необходимости иметь
+		его целиком в памяти. В данном случае это эффективнее,
+		чем использовать Unmarshal.
+	*/
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid json")
+		writeError(w, http.StatusBadRequest,
+			"invalid json")
 		return
 	}
+
+	// Валидация обязательных полей.
 	if req.Name == "" || req.Email == "" {
 		writeError(w, http.StatusBadRequest, "name and email are required")
 		return
 	}
 
-	user := map[string]string{"id": "42", "name": req.Name, "email": req.Email}
-	w.Header().Set("Location", "/users/42")
+	/*
+		«Создаём» пользователя. В реальном приложении здесь был бы
+		INSERT в БД, возвращающий id.
+	*/
+	user := userResponse{
+		ID:    "42", // условный id из БД
+		Name:  req.Name,
+		Email: req.Email,
+	}
+
+	// 201 Created + Location на созданный ресурс.
+	w.Header().Set("Location", "/users/"+user.ID)
 	writeJSON(w, http.StatusCreated, user)
 }
 
 // --- вспомогательные функции ответа ---
-
+/*
+WriteJSON отправляет v виде json клиенту.
+Она также отправляет клиенту HTTP статус.
+*/
 func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Content-Type",
+		"application/json; charset=utf-8")
+	// Отправляем клиенту строку статуса HTTP.
 	w.WriteHeader(status)
+	/*
+		Разбираем v в json как поток, без использования буфера.
+		В данном случае это эффективнее,
+		чем использовать Marshal.
+	*/
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		log.Printf("encode: %v", err)
 	}
 }
 
+// WriteError пишет ошибку клиенту.
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
-// --- middleware ---
-
-func loggingMiddleware(next http.Handler) http.Handler {
+// Logging логирует обработчики.
+func Logging(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
@@ -182,17 +258,28 @@ func loggingMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// statusRecorder перехватывает код ответа для лога.
+/*
+statusRecorder — обертка вокруг http.ResponseWriter.
+Она нужна, чтобы функция логирования знала,
+какой статус реально ушел клиенту.
+*/
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
 }
 
+/*
+WriteHeader перехватывает WriteHeader по умолчанию.
+Она записывает статус, который ушел клиенту,
+а потом вызывает WriteHeader по умолчанию.
+*/
 func (r *statusRecorder) WriteHeader(code int) {
 	r.status = code
 	r.ResponseWriter.WriteHeader(code)
 }
+```
 
+```go
 /*
 curl -X POST http://localhost:8080/users \
   -H 'Content-Type: application/json' \
