@@ -59,6 +59,7 @@ func main() {
 
 После старта программы нужно перейти в браузере по адресу `127.0.0.1`, и вы увидите надпись «Привет, senjun!»
 
+Следующий веб-сервер уже более приближен к реальному. Он реализует различные GET и POST запросы. GET запрос позволяет получить какие-либо данные с сервера на клиент. POST запрос позволяет отправить данные с клиента на сервер. 
 
 ```go
 package main
@@ -109,6 +110,7 @@ func newMux() *http.ServeMux {
 	// вложенные пути игнорируются
 	mux.HandleFunc("GET /{$}", homeHandler) // {$} — только корень "/"
 	mux.HandleFunc("GET /api/hello", helloAPI)
+	// {id} — параметр, id пользователя
 	mux.HandleFunc("GET /users/{id}", userHandler)
 	mux.HandleFunc("GET /users/{id}/posts/{postID}", userPostHandler)
 	// POST /users — создание пользователя
@@ -122,7 +124,7 @@ func main() {
 		Addr: fmt.Sprintf("%s:%d", host, port),
 		// Функция Logging будет вызываться
 		// для каждого обработчика
-		Handler: Logging(mux),
+		Handler: logging(mux),
 		// Таймаут чтения запроса
 		ReadTimeout: 10 * time.Second,
 		// Таймаут записи ответа
@@ -223,9 +225,10 @@ func createUserHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, user)
 }
 
-// --- вспомогательные функции ответа ---
+// --- Вспомогательные функции ответа ---
+
 /*
-WriteJSON отправляет v виде json клиенту.
+writeJSON отправляет v виде json клиенту.
 Она также отправляет клиенту HTTP статус.
 */
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -234,7 +237,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	// Отправляем клиенту строку статуса HTTP.
 	w.WriteHeader(status)
 	/*
-		Разбираем v в json как поток, без использования буфера.
+		Разбираем v в json как поток, без буфера.
 		В данном случае это эффективнее,
 		чем использовать Marshal.
 	*/
@@ -243,13 +246,13 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-// WriteError пишет ошибку клиенту.
+// writeError пишет ошибку клиенту.
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
-// Logging логирует обработчики.
-func Logging(next http.Handler) http.Handler {
+// logging логирует обработчики.
+func logging(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
