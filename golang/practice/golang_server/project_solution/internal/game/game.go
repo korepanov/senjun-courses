@@ -6,7 +6,18 @@ import (
 	"slices"
 )
 
+/*
+Object — объект игры:
+
+	rock, paper, scissors
+*/
 type Object string
+
+/*
+Result — результат игры с точки зрения игрока:
+
+	win, lose, draw
+*/
 type Result string
 
 const (
@@ -24,6 +35,7 @@ type PlayRequest struct {
 	Move Object `json:"move"`
 }
 
+// Допустимые ходы.
 var Moves = []Object{rock, paper, scissors}
 
 // ValidMove определяет, является ли ход валидным.

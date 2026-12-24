@@ -1,7 +1,18 @@
 // game содержит функционал игры.
 package game
 
+/*
+Object — объект игры:
+
+	rock, paper, scissors
+*/
 type Object string
+
+/*
+Result — результат игры с точки зрения игрока:
+
+	win, lose, draw
+*/
 type Result string
 
 const (
