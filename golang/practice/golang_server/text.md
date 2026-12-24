@@ -59,7 +59,20 @@ func main() {
 
 После старта программы нужно перейти в браузере по адресу `127.0.0.1`, и вы увидите надпись «Привет, senjun!»
 
-Следующий веб-сервер уже более приближен к реальному. Он реализует различные GET и POST запросы. GET запрос позволяет получить какие-либо данные с сервера на клиент. POST запрос позволяет отправить данные с клиента на сервер. 
+Следующий веб-сервер уже более приближен к реальному. Он реализует различные GET и POST запросы. GET запрос позволяет получить какие-либо данные с сервера на клиент. POST запрос позволяет отправить данные с клиента на сервер. Чтобы выполнить GET запрос, достаточно перейти по соответствующему адресу в браузере, например: 
+
+* `http://127.0.0.1:8080/api/hello` 
+* `http://127.0.0.1:8080/users/41/posts/10` 
+  
+Проверить POST запрос проще всего через утилиту curl:
+
+```bash
+curl -X POST http://localhost:8080/users \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Иван","email":"ivan@example.com"}'
+```
+
+Подробнее про сами запросы — их еще иногда называют «рауты» или «эндпоинты» — написано в комментариях.
 
 ```go
 package main
@@ -122,7 +135,7 @@ func main() {
 	mux := newMux()
 	srv := &http.Server{
 		Addr: fmt.Sprintf("%s:%d", host, port),
-		// Функция Logging будет вызываться
+		// Функция logging будет вызываться
 		// для каждого обработчика
 		Handler: logging(mux),
 		// Таймаут чтения запроса
@@ -156,10 +169,6 @@ func helloAPI(w http.ResponseWriter, r *http.Request) {
 // userHandler — GET обработчик, выдает id пользователя.
 func userHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id") // "123" из /users/123
-	if id == "" {
-		writeError(w, http.StatusBadRequest, "user id required")
-		return
-	}
 	writeJSON(w, http.StatusOK, map[string]string{"user": id})
 }
 
@@ -183,7 +192,7 @@ createUserHandler — POST обработчик /users.
 */
 func createUserHandler(w http.ResponseWriter, r *http.Request) {
 	/*
-		Ограничиваем размер тела запроса — защита атак — 1 Кб.
+		Ограничиваем размер тела запроса — защита от атак — 1 Кб.
 		1<<10 — побитовый сдвиг 1 на 10 позиций влево.
 
 		1 << 10 — 1024 байт = 1 Кб,
@@ -280,12 +289,4 @@ func (r *statusRecorder) WriteHeader(code int) {
 	r.status = code
 	r.ResponseWriter.WriteHeader(code)
 }
-```
-
-```go
-/*
-curl -X POST http://localhost:8080/users \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Иван","email":"ivan@example.com"}'
-*/
 ```
