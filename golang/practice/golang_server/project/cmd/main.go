@@ -1,7 +1,13 @@
 package main
 
 import (
+	"fmt"
+	"log"
 	"net/http"
+	"time"
+
+	"server.com/internal/router"
+	"server.com/internal/tools"
 )
 
 const (
@@ -15,10 +21,29 @@ newMux создает мультиплексор,
 с зарегистрированными обработчиками и вызывает нужный.
 */
 func newMux() *http.ServeMux {
+	mux := http.NewServeMux()
+	// {$} гарантирует точное совпадение с корневым путем,
+	// вложенные пути игнорируются
+	mux.HandleFunc("GET /{$}", router.Index)
+
 	// Ваш код здесь
+	return mux
 }
 
 func main() {
 	mux := newMux()
-	// Ваш код здесь
+	srv := &http.Server{
+		Addr: fmt.Sprintf("%s:%d", host, port),
+		// Функция Logging будет вызываться
+		// для каждого обработчика
+		Handler: tools.Logging(mux),
+		// Таймаут чтения запроса
+		ReadTimeout: 10 * time.Second,
+		// Таймаут записи ответа
+		WriteTimeout: 10 * time.Second,
+		// Таймаут ожидания следующего запроса
+		IdleTimeout: 60 * time.Second,
+	}
+	log.Printf("start %s:%d\n", host, port)
+	log.Fatal(srv.ListenAndServe())
 }

@@ -3,8 +3,6 @@ package router
 
 import (
 	"net/http"
-
-	"server.com/internal/game"
 )
 
 // Index возвращает главную страницу.
@@ -52,8 +50,12 @@ Play принимает в r.Body ход клиента в виде json.
 	{"player":"scissors","result":"draw","server":"scissors"}
 */
 func Play(w http.ResponseWriter, r *http.Request) {
-	var in game.PlayRequest
 	// Ваш код здесь
+
+	/*
+		Вам нужно разобрать тело запроса в game.PlayRequest
+		Затем сделать случайный ход и отправить результат.
+	*/
 }
 
 /*
